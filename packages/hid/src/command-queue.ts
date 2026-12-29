@@ -1,8 +1,7 @@
 /**
  * Epoch-guarded single-writer FIFO command queue.
  *
- * Eliminates the exact race conditions and null-handle crashes observed in
- * Windows Base Camp's native DLLs:
+ * Ensures deterministic, race-free USB HID I/O:
  * - Every USB transaction runs strictly sequentially (no interleaved reports).
  * - Disconnecting or suspending atomically increments `epoch`, causing stale
  *   queued operations to reject cleanly with `DeviceDisconnectedError` without

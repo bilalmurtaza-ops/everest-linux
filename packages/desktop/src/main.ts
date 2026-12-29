@@ -33,14 +33,20 @@ let isQuitting = false;
 
 const SVG_ICON = `<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64">
   <rect width="64" height="64" rx="14" fill="#0d1317"/>
-  <path d="M8 48L25 16L35 34L43 24L56 48H8Z" fill="#0044ff" stroke="#0094f2" stroke-width="3" stroke-linejoin="round"/>
-  <path d="M20 26L25 16L30 26" stroke="#ffffff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+  <rect x="10" y="10" width="44" height="40" rx="9" fill="#141e28" stroke="#0094f2" stroke-width="3"/>
+  <rect x="16" y="15" width="32" height="26" rx="5" fill="#0044ff" fill-opacity="0.28" stroke="#2c3e50" stroke-width="1.5"/>
+  <path d="M23 23L30 28L23 33" stroke="#ffffff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+  <path d="M33 34H41" stroke="#ffffff" stroke-width="3" stroke-linecap="round"/>
+  <rect x="18" y="54" width="28" height="3" rx="1.5" fill="#0094f2" fill-opacity="0.85"/>
 </svg>`;
 
 const SPLASH_DATA_URL = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="420" height="220" viewBox="0 0 420 220">
   <rect x="2" y="2" width="416" height="216" rx="16" fill="#0d1317" stroke="#0094f2" stroke-opacity="0.55" stroke-width="2"/>
-  <path d="M155 125L193 52L218 96L238 72L265 125H155Z" fill="#0044ff" fill-opacity="0.35" stroke="#0094f2" stroke-width="3" stroke-linejoin="round"/>
-  <path d="M181 75L193 52L205 75" stroke="#ffffff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+  <rect x="172" y="38" width="76" height="70" rx="14" fill="#141e28" stroke="#0094f2" stroke-width="3"/>
+  <rect x="182" y="47" width="56" height="46" rx="8" fill="#0044ff" fill-opacity="0.28" stroke="#2c3e50" stroke-width="1.5"/>
+  <path d="M195 62L206 70L195 78" stroke="#ffffff" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+  <path d="M212 79H225" stroke="#ffffff" stroke-width="3.5" stroke-linecap="round"/>
+  <rect x="184" y="114" width="52" height="4" rx="2" fill="#0094f2" fill-opacity="0.85"/>
   <text x="210" y="162" text-anchor="middle" fill="#f2f4f6" font-family="sans-serif" font-size="22" font-weight="600" letter-spacing="4">EVEREST LINUX</text>
   <text x="210" y="186" text-anchor="middle" fill="#6e757a" font-family="sans-serif" font-size="11" letter-spacing="2">INITIALIZING DAEMON…</text>
 </svg>`)}`;

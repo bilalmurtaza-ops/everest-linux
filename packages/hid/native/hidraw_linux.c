@@ -1,5 +1,5 @@
 /**
- * Clean-room C99 N-API Linux hidraw binding for Mountain Everest keyboards.
+ * Independent C99 N-API Linux hidraw binding for Mountain Everest keyboards.
  *
  * Uses kernel `/dev/hidrawN` ioctls (`HIDIOCSFEATURE`, `HIDIOCGFEATURE`,
  * `HIDIOCGRDESCSIZE`, `HIDIOCGRDESC`) so normal typing on boot keyboard

@@ -1,7 +1,7 @@
 {
   "name": "@everest-linux/ui",
   "version": "1.0.0",
-  "description": "Clean-room React 19 UI control center for Mountain Everest keyboards.",
+  "description": "Original dark-mode React 19 UI control center for Mountain Everest keyboards.",
   "license": "MIT",
   "type": "module",
   "private": true,

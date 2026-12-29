@@ -2,7 +2,7 @@
  * Mountain Everest Core & Everest Max (GSPY MCU — VID 0x3282, PID 0x0001)
  * 65-byte HID Feature Report encoder and decoder.
  *
- * Verified against static binary analysis of SDKDLL.dll.
+ * Wire-level HID interoperability codec.
  *
  * Wire framing (TX):
  * ```text

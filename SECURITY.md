@@ -16,6 +16,6 @@ We aim to acknowledge reports within 72 hours and publish a fix or mitigation pr
 4. **Safe Command Execution**:
    - External URL actions strictly accept `http:` and `https:` schemes only (`javascript:`, `file:`, and `data:` are rejected).
    - Program launch actions always call `spawn(executable, args, { shell: false })` — never through a shell interpreter.
-5. **Firmware Flashing Safety Exclusion**: Raw MCU bootloader erase/write opcodes (`StartFWUpdate`, `EraseSectorMem`, `WriteSectorMem`) are intentionally excluded to prevent accidental bricking or malicious firmware modification.
+5. **Firmware Flashing Safety Exclusion**: All firmware-flashing and bootloader erase/write commands are intentionally excluded to prevent accidental bricking or malicious firmware modification.
 6. **Hardened Electron Renderer**: `contextIsolation: true`, `nodeIntegration: false`, `sandbox: true`, `webSecurity: true`, strict Content-Security-Policy headers, and a minimal typed `contextBridge` preload API.
 7. **Zero Telemetry**: `everest-linux` performs zero outbound network requests, analytics, update pings, or cloud sync.

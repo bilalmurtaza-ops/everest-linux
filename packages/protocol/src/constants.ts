@@ -1,9 +1,6 @@
 /**
- * Hardware constants, USB identifiers, wire magic bytes, opcodes, and timing
+ * Wire-level constants, USB identifiers, packet framing, opcodes, and timing
  * tables for Mountain Everest keyboards.
- *
- * Verified against static binary analysis of Everest360_USB.dll (Sonix MCU)
- * and SDKDLL.dll (GSPY MCU).
  */
 
 import { EffectIndex, type KeyboardCapabilities, type KeyboardModel } from './types.js';
@@ -45,7 +42,7 @@ export const SONIX_MAGIC = [0x46, 0x23, 0xea] as const;
 /** Maximum usable payload bytes in an Everest 60 packet (65 - 1 ReportID - 1 op - 3 magic). */
 export const SONIX_MAX_PAYLOAD = 60;
 
-/** Hardware settle delays (milliseconds) observed in Everest360_USB.dll. */
+/** Recommended inter-command settle delays (milliseconds) for Sonix MCU HID transactions. */
 export const SONIX_TIMING = {
   WAIT_MS: 1,
   RESET_MS: 2,
@@ -74,10 +71,10 @@ export const EV60_MACRO_EVENTS_PER_PACKET = 14;
 /** Maximum payload bytes per launch content chunk (`0x38`). */
 export const EV60_LAUNCH_BYTES_PER_PACKET = 56;
 
-/** Hardware brightness step table (`0x10010340` in Everest360_USB.dll). */
+/** Hardware brightness step table (indices 0..5 -> percentage). */
 export const EV60_BRIGHTNESS_STEPS = [0, 0, 25, 50, 75, 100] as const;
 
-/** Hardware speed step table (reverse-indexed from `0x1001033e`). */
+/** Hardware animation speed step table (reverse-indexed, indices 0..5 -> percentage). */
 export const EV60_SPEED_STEPS = [0, 100, 75, 50, 25, 0] as const;
 
 /** Game Mode disable bitmask flags (shared across Everest family). */
@@ -178,7 +175,7 @@ export const Everest60Opcode = {
 export type Everest60OpcodeValue = (typeof Everest60Opcode)[keyof typeof Everest60Opcode];
 
 /**
- * Everest Core / Everest Max (GSPY MCU) command/subcommand bytes from SDKDLL.dll.
+ * Everest Core / Everest Max (GSPY MCU) command and subcommand wire bytes.
  * Framing: `tx[0]=0x00, tx[1]=cmd, tx[2]=subcmd, tx[3..64]=payload`.
  */
 export const EverestMaxCommand = {

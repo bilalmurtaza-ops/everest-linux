@@ -126,7 +126,7 @@ export const HomeView: React.FC = () => {
           onClick={() => setActiveView('app-settings')}
         >
           <div className="panel-title">
-            <ShieldCheck size={14} color="#2ecc71" /> Clean-Room Build
+            <ShieldCheck size={14} color="#2ecc71" /> Open-Source Build
           </div>
           <div style={{ fontSize: 20, fontFamily: 'var(--font-display)', letterSpacing: '0.04em' }}>
             Zero Bloat

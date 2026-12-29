@@ -2,7 +2,7 @@
  * Bidirectional USB HID Usage, DOM KeyboardEvent.code, Linux evdev key code,
  * and Everest hardware key ID translation tables.
  *
- * Clean-room reference based on USB HID Usage Tables 1.3 and Linux input-event-codes.h.
+ * Independent reference based on USB HID Usage Tables 1.3 and Linux input-event-codes.h.
  */
 
 import type { OsCommandType } from '../types.js';

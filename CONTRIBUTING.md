@@ -2,12 +2,12 @@
 
 Thank you for contributing to `everest-linux`!
 
-## Clean-Room Policy
+## Independent Interoperability Policy
 
-This repository is strictly **clean-room**:
+This repository is strictly **independent and open-source**:
 
-- Do **not** submit proprietary files, images, icons, CSS, JavaScript, decompiled C# code, or firmware binaries from Mountain Base Camp.
-- Protocol contributions must document observed wire behavior in `docs/PROTOCOL.md` with clear test vectors.
+- Do **not** submit proprietary files, images, icons, CSS, JavaScript, firmware binaries, or assets from Mountain Base Camp.
+- Protocol contributions must document observed wire-level USB HID behavior in `docs/PROTOCOL.md` with clear test vectors.
 
 ## Architecture Overview
 

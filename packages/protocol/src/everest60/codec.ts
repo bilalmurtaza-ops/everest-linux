@@ -207,7 +207,7 @@ export function encodeGetFwInfo(): Uint8Array {
 
 /**
  * Decode `GetFWInfo` (`0x07`) response.
- * Mirrors `0x10005906..0x1000592a` in Everest360_USB.dll (4-byte stride slots).
+ * Fields are aligned on 4-byte response slots.
  */
 export function decodeFwInfo(rx: Uint8Array): FirmwareInfo {
   const res = parseSonixResponse(rx, Everest60Opcode.GetFwInfo);
@@ -233,7 +233,7 @@ export function encodePollStatus(): Uint8Array {
 
 /**
  * Decode `PollStatus` (`0x08`) response.
- * Mirrors `0x10006c04..0x10006d4d` in Everest360_USB.dll:
+ * Payload layout:
  * - `payload[0]`  : subdevice state byte
  * - `payload[1]`  : key callback event count (`0..25`)
  * - `payload[2 + i*2]` : callback keyCode
@@ -450,7 +450,6 @@ export function encodeGetCurrentEffectContent(profileIndex = 0): Uint8Array {
 /**
  * Encode custom per-key + side-strip RGB upload (`0x32` preview, or
  * `0x34` start -> `0x35` chunks of max 14 LEDs -> `0x36` commit).
- * Mirrors `0x10008570..0x10008780` in Everest360_USB.dll.
  */
 export function encodeCustomLightingPackets(
   entries: readonly CustomLedEntry[],
@@ -515,7 +514,7 @@ export function encodeGetColorData2Packets(
 
 /**
  * Decode one `GetColorData2` (`0x28`) chunk containing `count` RGB triples.
- * Note: mirrors `0x10008830..0x10008848` byte order.
+ * RGB triples are packed sequentially in `[R, G, B]` byte order.
  */
 export function decodeGetColorData2Chunk(rx: Uint8Array, count: number): RgbColor[] {
   const res = parseSonixResponse(rx, Everest60Opcode.GetColorData2);

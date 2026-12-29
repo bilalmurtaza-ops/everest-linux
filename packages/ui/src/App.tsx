@@ -23,23 +23,37 @@ import { MacrosView } from './views/MacrosView';
 import { KeyboardSettingsView } from './views/KeyboardSettingsView';
 import { AppSettingsView } from './views/AppSettingsView';
 
-const MountainMark: React.FC = () => (
-  <svg width="26" height="20" viewBox="0 0 26 20" fill="none" aria-hidden="true">
-    <path
-      d="M1 18L9.5 3L14.5 11.5L18.5 6.5L25 18H1Z"
-      fill="#0044ff"
-      fillOpacity="0.28"
+const KeycapMark: React.FC = () => (
+  <svg width="24" height="22" viewBox="0 0 24 22" fill="none" aria-hidden="true">
+    <rect
+      x="1.5"
+      y="1.5"
+      width="21"
+      height="19"
+      rx="4.5"
+      fill="#111922"
       stroke="#0094f2"
-      strokeWidth="1.8"
-      strokeLinejoin="round"
+      strokeWidth="1.6"
+    />
+    <rect
+      x="4.5"
+      y="4"
+      width="15"
+      height="12"
+      rx="2.5"
+      fill="#0044ff"
+      fillOpacity="0.24"
+      stroke="#2a3a4a"
+      strokeWidth="1"
     />
     <path
-      d="M7 7.5L9.5 3L12 7.5"
+      d="M8.2 8L10.8 10L8.2 12"
       stroke="#ffffff"
       strokeWidth="1.6"
       strokeLinecap="round"
       strokeLinejoin="round"
     />
+    <path d="M12.6 12.2H15.8" stroke="#ffffff" strokeWidth="1.6" strokeLinecap="round" />
   </svg>
 );
 
@@ -119,7 +133,7 @@ export const App: React.FC = () => {
       <header className="titlebar">
         <div className="titlebar-left">
           <div className="brand-mark">
-            <MountainMark />
+            <KeycapMark />
             <span className="brand-title">Everest Linux</span>
             <span className="brand-badge">v1.0</span>
           </div>

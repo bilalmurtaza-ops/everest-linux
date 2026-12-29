@@ -2,7 +2,7 @@
   "name": "everest-linux",
   "version": "1.0.0",
   "private": true,
-  "description": "Clean-room open-source Linux control center, daemon, and CLI for Mountain Everest keyboards (60 ANSI/ISO, Core, Max).",
+  "description": "Independent open-source Linux control center, daemon, and CLI for Mountain Everest keyboards (60 ANSI/ISO, Core, Max).",
   "author": "Bilal Murtaza <309044244+bilalmurtaza-ops@users.noreply.github.com>",
   "homepage": "https://github.com/bilalmurtaza-ops/everest-linux",
   "repository": {

@@ -2,7 +2,7 @@
  * Core domain types, color utilities, and error classes for the Mountain Everest
  * keyboard family on Linux (Everest 60 ANSI/ISO, Everest Core, Everest Max).
  *
- * Clean-room TypeScript definitions with zero runtime dependencies.
+ * Independent TypeScript definitions with zero runtime dependencies.
  */
 
 export type KeyboardModel = 'everest-60-ansi' | 'everest-60-iso' | 'everest-core' | 'everest-max';

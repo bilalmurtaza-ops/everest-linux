@@ -1,22 +1,33 @@
 NOTICE & TRADEMARK DISCLAIMER
 =============================
 
-everest-linux is an independent, clean-room, open-source project developed
-for interoperability with Mountain Everest mechanical keyboards on Linux.
+everest-linux is an independent, open-source interoperability project developed
+for use with Mountain Everest mechanical keyboards on Linux.
 
-It is NOT affiliated with, endorsed by, sponsored by, or derived from any
-proprietary source code, binaries, artwork, icons, or assets of Mountain
-(Listan GmbH / Mountain GG).
+It is NOT affiliated with, endorsed by, sponsored by, or supported by Mountain,
+360 Service Agency GmbH, or Listan GmbH. It contains NO proprietary source code,
+binaries, firmware, artwork, icons, or assets from Mountain Base Camp.
 
-"Mountain", "Mountain Everest", "Everest 60", "Everest Core", "Everest Max",
-and "Base Camp" are trademarks of their respective owners and are referenced
-strictly for descriptive hardware compatibility purposes.
+User-initiated BaseCamp.db migration reads only the user's own local database
+file in read-only mode and never redistributes vendor data.
 
-All code, SVG vector graphics, keyboard geometry definitions, protocol codecs,
-native C99 hidraw bindings, UI components, and documentation in this repository
-are original works released under the MIT License (see LICENSE).
+Third-party product names, logos, and brands are property of their respective
+owners and are referenced strictly for descriptive hardware/software
+identification purposes:
+- "Mountain", "Mountain Everest", "Everest 60", "Everest Core", "Everest Max",
+  and "Base Camp" — 360 Service Agency GmbH / Listan GmbH
+- "Razer" and "Razer Chroma" — Razer Inc.
+- "Sonix" — Sonix Technology Co., Ltd.
+- "Ubuntu" — Canonical Ltd.
+- "Windows" — Microsoft Corporation
 
-Open-source fonts used in the UI package:
+All source code, SVG vector graphics, keyboard geometry definitions, protocol
+codecs, native C99 hidraw bindings, UI components, and documentation in this
+repository are original works released under the MIT License (see LICENSE),
+provided "AS IS" without warranty of any kind. Because this software interacts
+directly with USB HID hardware, use it at your own risk.
+
+Open-source fonts and icons used in the UI package:
 - Ropa Sans (SIL Open Font License 1.1) via @fontsource/ropa-sans
 - Roboto (Apache License 2.0) via @fontsource/roboto
 - Icons via Lucide (ISC License)

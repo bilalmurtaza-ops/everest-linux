@@ -1,5 +1,5 @@
 /**
- * Shared clean-room interactive SVG keyboard renderer supporting:
+ * Shared original interactive SVG keyboard renderer supporting:
  * - Precision ANSI & ISO L-shaped Enter keycap geometry
  * - Per-key RGB illumination & perimeter LED strip / 360° Edge Bar
  * - L1 (blue) & L3 FN (red) custom binding indicator dots

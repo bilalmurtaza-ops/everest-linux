@@ -1,6 +1,6 @@
 # Mountain Everest HID Protocol Reference
 
-This document summarizes the clean-room wire protocol specification implemented in `@everest-linux/protocol` for the Mountain Everest keyboard family. All packet layouts were derived through static analysis of USB HID communications and validated with unit tests and mock hardware responders.
+This document summarizes the wire-level USB HID interoperability specification implemented in `@everest-linux/protocol` for the Mountain Everest keyboard family, validated with unit tests and mock hardware responders.
 
 ---
 
