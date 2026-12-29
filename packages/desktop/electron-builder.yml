@@ -35,10 +35,11 @@ linux:
   category: Utility
   icon: build/icon.png
   desktop:
-    Name: Everest Linux
-    Comment: Open-source Linux control center for Mountain Everest keyboards
-    Categories: Utility;HardwareSettings;
-    Keywords: mountain;everest;keyboard;rgb;macros;
+    entry:
+      Name: Everest Linux
+      Comment: Open-source Linux control center for Mountain Everest keyboards
+      Categories: Utility;HardwareSettings;
+      Keywords: mountain;everest;keyboard;rgb;macros;
   target:
     - deb
     - AppImage
