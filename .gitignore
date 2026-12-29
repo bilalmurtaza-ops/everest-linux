@@ -2,6 +2,8 @@ node_modules/
 dist/
 coverage/
 build/
+!packages/desktop/build/
+!packages/desktop/build/**
 release/
 *.node
 *.o
