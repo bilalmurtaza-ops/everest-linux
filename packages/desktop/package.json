@@ -1,6 +1,7 @@
 {
   "name": "@everest-linux/desktop",
   "version": "1.0.0",
+  "desktopName": "everest-linux.desktop",
   "description": "Hardened Electron 35 desktop shell for everest-linux with Ubuntu AppIndicator tray and XDG autostart.",
   "author": "Bilal Murtaza <309044244+bilalmurtaza-ops@users.noreply.github.com>",
   "homepage": "https://github.com/bilalmurtaza-ops/everest-linux",

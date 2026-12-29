@@ -32,6 +32,8 @@ extraResources:
     to: systemd/everestd.service
 
 linux:
+  executableName: everest-linux
+  syncDesktopName: true
   category: Utility
   icon: build/icon.png
   desktop:
