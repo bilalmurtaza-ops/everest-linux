@@ -48,6 +48,7 @@ linux:
 
 deb:
   packageName: everest-linux
+  artifactName: everest-linux_${version}_${arch}.${ext}
   maintainer: Bilal Murtaza <309044244+bilalmurtaza-ops@users.noreply.github.com>
   depends:
     - libgtk-3-0
