@@ -65,9 +65,9 @@ async function ensureDaemonRunning(): Promise<void> {
   }
 
   const daemonCandidates = [
+    path.resolve(process.resourcesPath, 'daemon/dist/everestd.bundle.mjs'),
+    path.resolve(__dirname, '../../daemon/dist/everestd.bundle.mjs'),
     path.resolve(__dirname, '../../daemon/dist/bin.js'),
-    path.resolve(process.resourcesPath, 'daemon/dist/bin.js'),
-    path.resolve(__dirname, '../daemon/dist/bin.js'),
   ];
   const daemonEntry = daemonCandidates.find((p) => fs.existsSync(p));
   if (daemonEntry === undefined) {

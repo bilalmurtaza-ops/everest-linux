@@ -25,7 +25,7 @@
     "zod": "^3.24.2"
   },
   "scripts": {
-    "build": "tsc -p tsconfig.json",
+    "build": "tsc -p tsconfig.json && esbuild dist/bin.js --bundle --platform=node --format=esm --target=node22 --outfile=dist/everestd.bundle.mjs --external:node:sqlite --banner:js=\"import { createRequire as __everestCreateRequire } from 'node:module'; const require = __everestCreateRequire(import.meta.url);\"",
     "typecheck": "tsc -p tsconfig.json --noEmit"
   }
 }

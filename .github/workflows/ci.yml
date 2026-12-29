@@ -100,7 +100,7 @@ jobs:
       - name: Install packaging dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y libgtk-3-0 libnotify4 libnss3 libxss1 libxtst6 libatspi2.0-0 libudev-dev fakeroot dpkg
+          sudo apt-get install -y build-essential python3 libgtk-3-0 libnotify4 libnss3 libxss1 libxtst6 libatspi2.0-0 libudev-dev fakeroot dpkg
 
       - uses: actions/setup-node@v4
         with:
@@ -113,16 +113,41 @@ jobs:
       - name: Build all packages
         run: npm run build
 
+      - name: Build native Linux hidraw addon
+        working-directory: packages/hid
+        run: npx --yes node-gyp rebuild
+
       - name: Build Ubuntu .deb and .AppImage
         working-directory: packages/desktop
         run: npx --yes electron-builder --linux deb AppImage --config electron-builder.yml --publish never
 
-      - name: Verify generated .deb archive
+      - name: Verify generated .deb archive & standalone daemon
         run: |
           DEB_FILE=$(find packages/desktop/dist-packages -name "*.deb" | head -n 1)
           test -n "$DEB_FILE"
           dpkg-deb --info "$DEB_FILE"
           dpkg-deb --contents "$DEB_FILE" | head -n 40
+          rm -rf /tmp/deb-verify && mkdir -p /tmp/deb-verify
+          dpkg-deb -x "$DEB_FILE" /tmp/deb-verify
+          BUNDLE="/tmp/deb-verify/opt/Everest Linux/resources/daemon/dist/everestd.bundle.mjs"
+          ADDON="/tmp/deb-verify/opt/Everest Linux/resources/daemon/dist/hidraw_linux.node"
+          test -f "$BUNDLE"
+          test -f "$ADDON"
+          (
+            cd /tmp
+            node "$BUNDLE" --mock --tcp 127.0.0.1:13499 --serve-ui --db :memory: &
+            DPID=$!
+            trap "kill ${DPID} 2>/dev/null || true" EXIT
+            for i in $(seq 1 30); do
+              if curl -sf http://127.0.0.1:13499/api/v1/health >/dev/null; then
+                break
+              fi
+              sleep 0.2
+            done
+            curl -sf http://127.0.0.1:13499/api/v1/health | grep -q '"status":"ok"'
+            curl -sf http://127.0.0.1:13499/ | grep -q 'id="root"'
+            echo "Standalone extracted .deb daemon + UI verified!"
+          )
 
       - name: Upload Linux release artifacts
         uses: actions/upload-artifact@v4

@@ -35,6 +35,8 @@ function loadNativeAddon(): NativeHidrawAddon | null {
   const req = createRequire(import.meta.url);
   const here = path.dirname(fileURLToPath(import.meta.url));
   const candidates = [
+    path.resolve(here, './hidraw_linux.node'),
+    path.resolve(here, '../hid/build/Release/hidraw_linux.node'),
     path.resolve(here, '../../build/Release/hidraw_linux.node'),
     path.resolve(here, '../../../build/Release/hidraw_linux.node'),
   ];

@@ -22,8 +22,10 @@ files:
     to: protocol/dist
 
 extraResources:
-  - from: ../daemon/dist
-    to: daemon/dist
+  - from: ../daemon/dist/everestd.bundle.mjs
+    to: daemon/dist/everestd.bundle.mjs
+  - from: ../hid/build/Release/hidraw_linux.node
+    to: daemon/dist/hidraw_linux.node
   - from: ../ui/dist
     to: ui/dist
   - from: ../../packaging/ubuntu/99-mountain-everest.rules
