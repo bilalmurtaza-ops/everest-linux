@@ -1,0 +1,58 @@
+appId: io.github.everest-linux.app
+productName: Everest Linux
+electronVersion: '35.7.5'
+copyright: Copyright (c) 2026 Everest Linux Contributors
+
+directories:
+  output: dist-packages
+  buildResources: build
+
+files:
+  - dist/**/*
+  - package.json
+  - from: ../daemon/dist
+    to: daemon/dist
+  - from: ../ui/dist
+    to: ui/dist
+  - from: ../cli/dist
+    to: cli/dist
+  - from: ../hid/dist
+    to: hid/dist
+  - from: ../protocol/dist
+    to: protocol/dist
+
+extraResources:
+  - from: ../daemon/dist
+    to: daemon/dist
+  - from: ../ui/dist
+    to: ui/dist
+  - from: ../../packaging/ubuntu/99-mountain-everest.rules
+    to: udev/99-mountain-everest.rules
+  - from: ../../packaging/ubuntu/everestd.service
+    to: systemd/everestd.service
+
+linux:
+  category: Utility
+  icon: build/icon.png
+  desktop:
+    Name: Everest Linux
+    Comment: Open-source Linux control center for Mountain Everest keyboards
+    Categories: Utility;HardwareSettings;
+    Keywords: mountain;everest;keyboard;rgb;macros;
+  target:
+    - deb
+    - AppImage
+
+deb:
+  packageName: everest-linux
+  maintainer: Bilal Murtaza <309044244+bilalmurtaza-ops@users.noreply.github.com>
+  depends:
+    - libgtk-3-0
+    - libnotify4
+    - libnss3
+    - libxss1
+    - libxtst6
+    - libatspi2.0-0
+    - libudev1
+  afterInstall: ../../packaging/ubuntu/postinst
+  afterRemove: ../../packaging/ubuntu/postrm

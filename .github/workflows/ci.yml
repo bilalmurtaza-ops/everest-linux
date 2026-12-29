@@ -1,0 +1,133 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  native-c99:
+    name: Native C99 & Sanitizers (Ubuntu)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install native build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y build-essential gcc python3 pkg-config libudev-dev
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: 'npm'
+
+      - name: Build & test HID descriptor parser under ASan + UBSan
+        working-directory: packages/hid/native
+        run: |
+          gcc -std=c99 -Wall -Wextra -Werror -pedantic -O1 -g \
+            -fsanitize=address,undefined -fno-omit-frame-pointer \
+            descriptor_parser.c test_descriptor_parser.c \
+            -o test_descriptor_parser
+          ./test_descriptor_parser
+
+      - name: Build Linux hidraw N-API addon (strict C99)
+        working-directory: packages/hid
+        run: |
+          npx --yes node-gyp rebuild
+
+  quality-and-tests:
+    name: Lint, Typecheck, Tests & Build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: 'npm'
+
+      - name: Install dependencies (skip Electron binary)
+        env:
+          ELECTRON_SKIP_BINARY_DOWNLOAD: '1'
+        run: npm ci
+
+      - name: Check formatting
+        run: npm run format:check
+
+      - name: Build all workspace packages
+        run: npm run build
+
+      - name: Run TypeScript typecheck
+        run: npm run typecheck
+
+      - name: Run ESLint
+        run: npm run lint
+
+      - name: Run Vitest unit & integration suite with coverage
+        run: npm run test:coverage
+
+      - name: Smoke test daemon + CLI in mock mode
+        run: |
+          node packages/daemon/dist/bin.js --mock --tcp 127.0.0.1:13488 --serve-ui &
+          DAEMON_PID=$!
+          trap "kill ${DAEMON_PID} 2>/dev/null || true" EXIT
+          for i in $(seq 1 30); do
+            if curl -sf http://127.0.0.1:13488/api/v1/health >/dev/null; then
+              break
+            fi
+            sleep 0.2
+          done
+          curl -sf http://127.0.0.1:13488/api/v1/health
+          curl -sf http://127.0.0.1:13488/api/v1/devices | grep -q "everest"
+          node packages/cli/dist/bin.js --url http://127.0.0.1:13488 status
+          node packages/cli/dist/bin.js --url http://127.0.0.1:13488 doctor --json
+
+  package-ubuntu:
+    name: Package Ubuntu .deb & .AppImage
+    needs: [native-c99, quality-and-tests]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install packaging dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libgtk-3-0 libnotify4 libnss3 libxss1 libxtst6 libatspi2.0-0 libudev-dev fakeroot dpkg
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: 'npm'
+
+      - name: Install dependencies (with Electron)
+        run: npm ci
+
+      - name: Build all packages
+        run: npm run build
+
+      - name: Build Ubuntu .deb and .AppImage
+        working-directory: packages/desktop
+        run: npx --yes electron-builder --linux deb AppImage --config electron-builder.yml --publish never
+
+      - name: Verify generated .deb archive
+        run: |
+          DEB_FILE=$(find packages/desktop/dist-packages -name "*.deb" | head -n 1)
+          test -n "$DEB_FILE"
+          dpkg-deb --info "$DEB_FILE"
+          dpkg-deb --contents "$DEB_FILE" | head -n 40
+
+      - name: Upload Linux release artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: everest-linux-ubuntu-artifacts
+          path: |
+            packages/desktop/dist-packages/*.deb
+            packages/desktop/dist-packages/*.AppImage

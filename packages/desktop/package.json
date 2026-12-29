@@ -1,0 +1,14 @@
+{
+  "name": "@everest-linux/desktop",
+  "version": "1.0.0",
+  "description": "Hardened Electron 35 desktop shell for everest-linux with Ubuntu AppIndicator tray and XDG autostart.",
+  "author": "Bilal Murtaza <309044244+bilalmurtaza-ops@users.noreply.github.com>",
+  "homepage": "https://github.com/bilalmurtaza-ops/everest-linux",
+  "license": "MIT",
+  "type": "module",
+  "main": "./dist/main.js",
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit"
+  }
+}

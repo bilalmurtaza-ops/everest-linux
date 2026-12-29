@@ -1,0 +1,15 @@
+# udev rules for Mountain Everest keyboards (non-root hidraw + USB access via logind uaccess)
+# Install to: /etc/udev/rules.d/99-mountain-everest.rules
+# Reload:     sudo udevadm control --reload-rules && sudo udevadm trigger
+
+# Mountain Everest Core / Everest Max (GSPY MCU, UsagePage 0xFF00 / Usage 0x0001)
+SUBSYSTEM=="hidraw", ATTRS{idVendor}=="3282", ATTRS{idProduct}=="0001", MODE="0660", TAG+="uaccess"
+SUBSYSTEM=="usb", ATTR{idVendor}=="3282", ATTR{idProduct}=="0001", MODE="0660", TAG+="uaccess"
+
+# Mountain Everest 60 ANSI (Sonix MCU, interface MI_02)
+SUBSYSTEM=="hidraw", ATTRS{idVendor}=="3282", ATTRS{idProduct}=="0005", MODE="0660", TAG+="uaccess"
+SUBSYSTEM=="usb", ATTR{idVendor}=="3282", ATTR{idProduct}=="0005", MODE="0660", TAG+="uaccess"
+
+# Mountain Everest 60 ISO (Sonix MCU, interface MI_02)
+SUBSYSTEM=="hidraw", ATTRS{idVendor}=="3282", ATTRS{idProduct}=="0006", MODE="0660", TAG+="uaccess"
+SUBSYSTEM=="usb", ATTR{idVendor}=="3282", ATTR{idProduct}=="0006", MODE="0660", TAG+="uaccess"

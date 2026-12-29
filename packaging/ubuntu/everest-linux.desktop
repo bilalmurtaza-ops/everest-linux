@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=Everest Linux
+GenericName=Keyboard Control Center
+Comment=Open-source Linux control center for Mountain Everest keyboards
+Exec=everest-linux %U
+Icon=everest-linux
+Terminal=false
+Categories=Utility;HardwareSettings;
+Keywords=mountain;everest;keyboard;rgb;macros;lighting;
+StartupWMClass=everest-linux

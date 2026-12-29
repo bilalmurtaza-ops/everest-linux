@@ -1,0 +1,22 @@
+{
+  "name": "@everest-linux/ui",
+  "version": "1.0.0",
+  "description": "Clean-room React 19 UI control center for Mountain Everest keyboards.",
+  "license": "MIT",
+  "type": "module",
+  "private": true,
+  "dependencies": {
+    "@everest-linux/protocol": "1.0.0",
+    "@fontsource/roboto": "^5.1.0",
+    "@fontsource/ropa-sans": "^5.1.0",
+    "lucide-react": "^0.475.0",
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0",
+    "zustand": "^5.0.3"
+  },
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc -p tsconfig.json --noEmit && vite build",
+    "typecheck": "tsc -p tsconfig.json --noEmit"
+  }
+}

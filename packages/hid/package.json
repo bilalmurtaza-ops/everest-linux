@@ -1,0 +1,27 @@
+{
+  "name": "@everest-linux/hid",
+  "version": "1.0.0",
+  "description": "Native C99 Linux hidraw bindings, epoch-guarded FIFO command queue, drivers, and virtual MCU emulators for Mountain Everest keyboards.",
+  "license": "MIT",
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist",
+    "native",
+    "binding.gyp"
+  ],
+  "dependencies": {
+    "@everest-linux/protocol": "1.0.0"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit"
+  }
+}

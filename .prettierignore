@@ -1,0 +1,11 @@
+node_modules
+dist
+coverage
+build
+release
+*.tsbuildinfo
+*.log
+*.db
+*.db-wal
+*.db-shm
+package-lock.json

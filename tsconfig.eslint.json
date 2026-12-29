@@ -1,0 +1,13 @@
+{
+  "extends": "./tsconfig.base.json",
+  "compilerOptions": {
+    "noEmit": true,
+    "paths": {
+      "@everest-linux/protocol": ["./packages/protocol/src/index.ts"],
+      "@everest-linux/hid": ["./packages/hid/src/index.ts"],
+      "@everest-linux/daemon": ["./packages/daemon/src/index.ts"],
+      "@everest-linux/cli": ["./packages/cli/src/index.ts"]
+    }
+  },
+  "include": ["vitest.config.ts", "packages/*/test/**/*.ts", "packages/ui/vite.config.ts"]
+}
