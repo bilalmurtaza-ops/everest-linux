@@ -263,6 +263,69 @@ export function encodeMaxResetNumpadPic(slot = 0): Uint8Array {
   return buildMaxReport(EverestMaxCommand.Flash, EverestMaxCommand.FlashResetNumpadPic, payload);
 }
 
+/**
+ * Encode a complete multi-packet OLED Display Key image transfer (`0x1C`):
+ * - `0x1C 0x00`: Header (`slot`, `width`, `height`, `u32le byteLength`)
+ * - `0x1C 0x01`: Payload chunks (max 56 bytes RGB565 per packet: `[slot, seqLo, seqHi, len, ...data]`)
+ * - `0x1C 0x02`: Commit (`[slot]`)
+ */
+export function encodeMaxDisplayKeyPicPackets(
+  slot: number,
+  rgb565: Uint8Array,
+  width = EV_MAX_DISPLAY_KEY_SIZE,
+  height = EV_MAX_DISPLAY_KEY_SIZE,
+): Uint8Array[] {
+  const safeSlot = clampInt(slot, 0, 3);
+  const packets: Uint8Array[] = [
+    encodeMaxSetDisplayKeyPicHeader(safeSlot, rgb565.length, width, height),
+  ];
+  const perPacket = 56;
+  let seq = 0;
+  for (let offset = 0; offset < rgb565.length; offset += perPacket) {
+    const slice = rgb565.subarray(offset, offset + perPacket);
+    const payload = new Uint8Array(4 + slice.length);
+    payload[0] = safeSlot;
+    payload[1] = seq & 0xff;
+    payload[2] = (seq >>> 8) & 0xff;
+    payload[3] = slice.length & 0xff;
+    payload.set(slice, 4);
+    packets.push(buildMaxReport(EverestMaxCommand.DisplayKeyPic, 0x01, payload));
+    seq += 1;
+  }
+  packets.push(buildMaxReport(EverestMaxCommand.DisplayKeyPic, 0x02, Uint8Array.of(safeSlot)));
+  return packets;
+}
+
+/**
+ * Encode a multi-packet software launch / callback payload (`0x17`):
+ * - `0x17 0x00`: Header (`sourceKeyId`, `u32le byteLength`)
+ * - `0x17 0x01`: Payload chunks (max 56 bytes per packet)
+ * - `0x17 0x02`: Commit (`[sourceKeyId]`)
+ */
+export function encodeMaxLaunchContentPackets(sourceKeyId: number, data: Uint8Array): Uint8Array[] {
+  const safeKey = clampInt(sourceKeyId, 1, 0xfe);
+  const header = new Uint8Array(8);
+  const hv = new DataView(header.buffer);
+  header[0] = safeKey;
+  hv.setUint32(4, data.length >>> 0, true);
+  const packets: Uint8Array[] = [buildMaxReport(EverestMaxCommand.LaunchContent, 0x00, header)];
+  const perPacket = 56;
+  let seq = 0;
+  for (let offset = 0; offset < data.length; offset += perPacket) {
+    const slice = data.subarray(offset, offset + perPacket);
+    const payload = new Uint8Array(4 + slice.length);
+    payload[0] = safeKey;
+    payload[1] = seq & 0xff;
+    payload[2] = (seq >>> 8) & 0xff;
+    payload[3] = slice.length & 0xff;
+    payload.set(slice, 4);
+    packets.push(buildMaxReport(EverestMaxCommand.LaunchContent, 0x01, payload));
+    seq += 1;
+  }
+  packets.push(buildMaxReport(EverestMaxCommand.LaunchContent, 0x02, Uint8Array.of(safeKey)));
+  return packets;
+}
+
 // ---------------------------------------------------------------------------
 // Lighting, 360° Edge Bar & Direct RGB
 // ---------------------------------------------------------------------------

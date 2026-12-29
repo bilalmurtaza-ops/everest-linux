@@ -102,8 +102,10 @@ export interface TelemetryResponse extends PcTelemetryData {
 }
 
 export interface WindowsImportSummary {
+  readonly sourcePath: string;
   readonly profilesImported: number;
-  readonly lightingRowsImported: number;
+  readonly lightingEffectsImported: number;
+  readonly customLedsImported: number;
   readonly keyBindingsImported: number;
   readonly macrosImported: number;
   readonly warnings: readonly string[];
@@ -259,13 +261,20 @@ export const api = {
       'GET',
       `/api/v1/devices/${encodeURIComponent(deviceId)}/display-keys`,
     ),
-  saveDisplayKey: (deviceId: string, slot: number, dataUrl: string | null, label: string) =>
+  saveDisplayKey: (
+    deviceId: string,
+    slot: number,
+    dataUrl: string | null,
+    label: string,
+    rgb565Base64?: string,
+  ) =>
     req<{ ok: boolean }>(
       'PUT',
       `/api/v1/devices/${encodeURIComponent(deviceId)}/display-keys/${slot}`,
       {
         dataUrl,
         label,
+        ...(rgb565Base64 !== undefined ? { rgb565Base64 } : {}),
       },
     ),
 

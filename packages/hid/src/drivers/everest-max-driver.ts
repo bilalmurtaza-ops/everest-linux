@@ -10,14 +10,18 @@
  */
 
 import {
+  clampInt,
   decodeMaxFwInfo,
+  EffectIndex,
   encodeMaxApEnable,
   encodeMaxChangeBarEffect,
   encodeMaxChangeEffect,
   encodeMaxChangeKey,
   encodeMaxChangeShortcutKey,
   encodeMaxDirectRgbPackets,
+  encodeMaxDisplayKeyPicPackets,
   encodeMaxGetFwInfo,
+  encodeMaxLaunchContentPackets,
   encodeMaxResetDevice,
   encodeMaxResetEffects,
   encodeMaxResetFlash,
@@ -25,7 +29,6 @@ import {
   encodeMaxResetNumpadPic,
   encodeMaxSaveFlash,
   encodeMaxSetClockInfo,
-  encodeMaxSetDisplayKeyPicHeader,
   encodeMaxSetEqInfo,
   encodeMaxSetGameMode,
   encodeMaxSetGameModeStatus,
@@ -81,6 +84,20 @@ export class EverestMaxDriver extends EverestKeyboardDriver {
   private handle: HidHandle | null = null;
   private fwVersion = 'Unknown';
   private tick = 0;
+  private lastEffect: LightingEffectConfig = {
+    effectIndex: EffectIndex.Static,
+    colorType: 0,
+    speed: 50,
+    brightness: 100,
+    direction: 3,
+    colors: [
+      { r: 0, g: 68, b: 255 },
+      { r: 0, g: 148, b: 242 },
+      { r: 239, g: 191, b: 23 },
+    ],
+    syncAcrossProfiles: false,
+    syncAcrossDevices: false,
+  };
 
   public constructor(
     transport: HidTransport,
@@ -193,15 +210,25 @@ export class EverestMaxDriver extends EverestKeyboardDriver {
   }
 
   public async setEffect(config: LightingEffectConfig): Promise<void> {
+    this.lastEffect = config;
     await this.transact(encodeMaxChangeEffect(config), 10);
     this.emit('effectChanged', config.effectIndex);
   }
 
   public async setCustomLighting(
     entries: readonly CustomLedEntry[],
-    _brightness: number,
+    brightness: number,
   ): Promise<void> {
-    const packets = encodeMaxDirectRgbPackets(entries);
+    const scale = clampInt(brightness, 0, 100) / 100;
+    const scaled: CustomLedEntry[] = entries.map((e) => ({
+      matrixIndex: e.matrixIndex,
+      color: {
+        r: Math.round(clampInt(e.color.r, 0, 255) * scale),
+        g: Math.round(clampInt(e.color.g, 0, 255) * scale),
+        b: Math.round(clampInt(e.color.b, 0, 255) * scale),
+      },
+    }));
+    const packets = encodeMaxDirectRgbPackets(scaled);
     for (const pkt of packets) {
       await this.queue.enqueue(async () => {
         const h = this.handle;
@@ -230,7 +257,10 @@ export class EverestMaxDriver extends EverestKeyboardDriver {
   }
 
   public async setBrightness(percent: number): Promise<void> {
-    await this.transact(encodeMaxSetVolumeInfo(percent), 5);
+    const clamped = clampInt(percent, 0, 100);
+    this.lastEffect = { ...this.lastEffect, brightness: clamped };
+    await this.transact(encodeMaxChangeEffect(this.lastEffect), 10);
+    this.emit('brightnessChanged', clamped);
   }
 
   public async setGameMode(config: GameModeConfig): Promise<void> {
@@ -274,10 +304,13 @@ export class EverestMaxDriver extends EverestKeyboardDriver {
 
   public async uploadLaunchPayload(
     _layer: KeyLayer,
-    _sourceKeyId: number,
-    _payload: Uint8Array,
+    sourceKeyId: number,
+    payload: Uint8Array,
   ): Promise<void> {
-    await this.saveFlash(0);
+    const packets = encodeMaxLaunchContentPackets(sourceKeyId, payload);
+    for (const pkt of packets) {
+      await this.transact(pkt, 10);
+    }
   }
 
   public async saveFlash(profileIndex = 0): Promise<void> {
@@ -325,7 +358,13 @@ export class EverestMaxDriver extends EverestKeyboardDriver {
   }
 
   public override async uploadDisplayKeyImage(slot: number, rgb565: Uint8Array): Promise<void> {
-    await this.transact(encodeMaxSetDisplayKeyPicHeader(slot, rgb565.length), 20);
+    const packets = encodeMaxDisplayKeyPicPackets(slot, rgb565);
+    for (let i = 0; i < packets.length; i += 1) {
+      const pkt = packets[i];
+      if (pkt === undefined) continue;
+      const settle = i === 0 || i === packets.length - 1 ? 20 : 2;
+      await this.transact(pkt, settle);
+    }
   }
 
   public override async resetDisplayKeyImage(slot: number): Promise<void> {

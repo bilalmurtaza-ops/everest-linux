@@ -89,7 +89,7 @@ export class EverestDeviceManager extends EventEmitter<DeviceManagerEvents> {
                 pollIntervalMs: this.options.pollIntervalMs,
               })
             : new EverestMaxDriver(transport, info, {
-                model: 'everest-max',
+                model: info.product.toLowerCase().includes('core') ? 'everest-core' : 'everest-max',
                 isMock: this.options.isMock,
                 fastTimings: this.options.fastTimings,
               });

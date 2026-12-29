@@ -4,6 +4,8 @@ import {
   DeviceDisconnectedError,
   EpochCommandQueue,
   EverestDeviceManager,
+  HidTransportError,
+  LinuxHidrawTransport,
   MockEverest60Transport,
   MockEverestMaxTransport,
 } from '@everest-linux/hid';
@@ -112,6 +114,20 @@ describe('@everest-linux/hid — EverestDeviceManager & Mock MCUs', () => {
     const rgb565 = encodeRgbaToRgb565(new Uint8Array(72 * 72 * 4).fill(255), 72, 72);
     await evMax.uploadDisplayKeyImage(0, rgb565);
     expect(mockMax.displayKeyUploads).toBe(1);
+    expect(mockMax.displayKeyPackets).toBe(188); // 1 header + 186 chunks + 1 commit
+
+    // Regression: Everest Max setBrightness must send CfgChangeEffect (0x14:0x2c), NOT volume (0x11:0x83)
+    const volBefore = mockMax.lastVolume;
+    await evMax.setBrightness(40);
+    expect(mockMax.brightness).toBe(40);
+    expect(mockMax.lastVolume).toBe(volBefore);
+    expect(mockMax.receivedCommands.at(-1)).toBe('0x14:0x2c');
+
+    // Regression: Everest Max setCustomLighting scales RGB by brightness
+    await evMax.setCustomLighting([{ matrixIndex: 3, color: { r: 200, g: 100, b: 50 } }], 50);
+    expect(mockMax.lastDirectRgb?.[5]).toBe(100);
+    expect(mockMax.lastDirectRgb?.[6]).toBe(50);
+    expect(mockMax.lastDirectRgb?.[7]).toBe(25);
 
     // Hotplug removal
     mock60.pluggedIn = false;
@@ -123,5 +139,54 @@ describe('@everest-linux/hid — EverestDeviceManager & Mock MCUs', () => {
 
     await manager.shutdown();
     expect(manager.list().length).toBe(0);
+  });
+
+  it('detects Everest Core model from product name and tests LinuxHidrawTransport error mapping', async () => {
+    const coreMock = new MockEverestMaxTransport('EVCORE-MOCK-1');
+    Object.assign(coreMock.deviceInfo, { product: 'Mountain Everest Core (Mock)' });
+    const manager = new EverestDeviceManager([coreMock], {
+      isMock: true,
+      fastTimings: true,
+    });
+    await manager.scan();
+    expect(manager.list()[0]?.capabilities.model).toBe('everest-core');
+    await manager.shutdown();
+
+    const addon = {
+      enumerateDevices: vi.fn(() => []),
+      openDevice: vi.fn(() => {
+        throw new Error('ENODEV: No such device');
+      }),
+      closeDevice: vi.fn(),
+      sendFeatureReport: vi.fn(() => {
+        throw new Error('EPIPE: broken pipe');
+      }),
+      getFeatureReport: vi.fn(() => new Uint8Array(65)),
+      writeOutputReport: vi.fn(() => 64),
+    };
+    const transport = new LinuxHidrawTransport(addon);
+    expect(transport.available).toBe(true);
+    expect(await transport.enumerate()).toEqual([]);
+    await expect(transport.open(coreMock.deviceInfo)).rejects.toMatchObject({
+      disconnected: true,
+    });
+    const fakeHandle = {
+      path: '/dev/hidraw0',
+      info: coreMock.deviceInfo,
+      native: {},
+      closed: false,
+    };
+    await expect(transport.sendFeatureReport(fakeHandle, new Uint8Array(65))).rejects.toMatchObject(
+      {
+        retryable: true,
+      },
+    );
+    expect(await transport.getFeatureReport(fakeHandle, 0, 65)).toHaveLength(65);
+    await transport.writeOutputReport(fakeHandle, new Uint8Array(64));
+    await transport.close(fakeHandle);
+    expect(addon.closeDevice).toHaveBeenCalledTimes(1);
+    await expect(transport.getFeatureReport(fakeHandle, 0, 65)).rejects.toBeInstanceOf(
+      HidTransportError,
+    );
   });
 });

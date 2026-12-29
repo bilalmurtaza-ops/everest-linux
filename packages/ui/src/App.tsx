@@ -54,12 +54,22 @@ export const App: React.FC = () => {
     setActiveView,
     selectDevice,
     bootstrap,
+    refreshTelemetry,
     clearToast,
   } = useEverestStore();
 
   useEffect(() => {
     void bootstrap();
   }, [bootstrap]);
+
+  useEffect(() => {
+    if (!daemonOnline || (activeView !== 'home' && activeView !== 'dial')) return;
+    void refreshTelemetry();
+    const timer = window.setInterval(() => {
+      void refreshTelemetry();
+    }, 3000);
+    return () => window.clearInterval(timer);
+  }, [daemonOnline, activeView, refreshTelemetry]);
 
   const activeDevice = devices.find((d) => d.id === selectedDeviceId) ?? null;
 

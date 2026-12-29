@@ -3,6 +3,7 @@ import { useMemo, useState } from 'react';
 import { Keyboard, RotateCcw } from 'lucide-react';
 import {
   HID_MODIFIERS,
+  KEY_USAGES,
   type KeyBindingAction,
   type OsCommandType,
   type PhysicalKey,
@@ -45,6 +46,7 @@ export const KeyBindingView: React.FC = () => {
 
   const [selectedKey, setSelectedKey] = useState<PhysicalKey | null>(null);
   const [actionType, setActionType] = useState<ActionKind>('default');
+  const [remapHidCode, setRemapHidCode] = useState<number>(0x04); // A
   const [shortcutMods, setShortcutMods] = useState<number>(HID_MODIFIERS.LCTRL);
   const [shortcutCode, setShortcutCode] = useState<number>(0x06); // C
   const [textValue, setTextValue] = useState('');
@@ -63,7 +65,19 @@ export const KeyBindingView: React.FC = () => {
   const handleSelectKey = (k: PhysicalKey): void => {
     setSelectedKey(k);
     const existing = keyBindings.find((b) => b.layer === activeLayer && b.keyId === k.keyId);
-    setActionType(existing?.action.type ?? 'default');
+    const act = existing?.action;
+    setActionType(act?.type ?? 'default');
+    if (act === undefined) return;
+    if (act.type === 'key') setRemapHidCode(act.hidCode);
+    else if (act.type === 'shortcut') {
+      setShortcutMods(act.modifierMask);
+      setShortcutCode(act.hidCode);
+    } else if (act.type === 'os-command') setOsCmd(act.command);
+    else if (act.type === 'macro') setMacroId(act.macroId);
+    else if (act.type === 'switch-profile') setProfileSlot(act.profileIndex);
+    else if (act.type === 'open-url') setTextValue(act.url);
+    else if (act.type === 'run-program') setTextValue(act.executable);
+    else if (act.type === 'open-folder') setTextValue(act.path);
   };
 
   const handleApply = async (): Promise<void> => {
@@ -76,6 +90,15 @@ export const KeyBindingView: React.FC = () => {
       case 'disable':
         action = { type: 'disable' };
         break;
+      case 'key': {
+        const usage = KEY_USAGES.find((u) => u.hidUsage === remapHidCode);
+        action = {
+          type: 'key',
+          hidCode: remapHidCode,
+          label: usage?.label ?? `HID 0x${remapHidCode.toString(16)}`,
+        };
+        break;
+      }
       case 'shortcut':
         action = {
           type: 'shortcut',
@@ -225,6 +248,7 @@ export const KeyBindingView: React.FC = () => {
                   >
                     <option value="default">Default Key</option>
                     <option value="disable">Disable Key</option>
+                    <option value="key">Remap Key</option>
                     <option value="shortcut">Keyboard Shortcut</option>
                     <option value="os-command">Linux OS Command</option>
                     <option value="macro">Play Macro</option>
@@ -234,6 +258,25 @@ export const KeyBindingView: React.FC = () => {
                     <option value="switch-profile">Switch Profile</option>
                   </select>
                 </div>
+
+                {actionType === 'key' && (
+                  <div>
+                    <label className="muted" style={{ display: 'block', marginBottom: 4 }}>
+                      Target Key
+                    </label>
+                    <select
+                      className="select"
+                      value={remapHidCode}
+                      onChange={(e) => setRemapHidCode(Number(e.target.value))}
+                    >
+                      {KEY_USAGES.map((u) => (
+                        <option key={u.hidUsage} value={u.hidUsage}>
+                          {u.label} (0x{u.hidUsage.toString(16).padStart(2, '0')})
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                )}
 
                 {actionType === 'os-command' && (
                   <div>

@@ -160,5 +160,21 @@ describe('everest-ctl commands against stub HTTP server', () => {
     const badCode = await runCli(['--url', url, '--json', 'lighting', 'set', 'nonexistent'], io);
     expect(badCode).toBe(1);
     expect(err).toContain('Unknown effect');
+
+    // Exercise additional CLI subcommands
+    out = '';
+    expect(await runCli(['--url', url, 'profile', 'list'], io)).toBe(1); // stub returns empty object
+    expect(await runCli(['--url', url, '--json', 'custom-rgb', 'set', '5', '#0094f2'], io)).toBe(0);
+    expect(await runCli(['--url', url, '--json', 'custom-rgb', 'fill', '#efbf17'], io)).toBe(0);
+    expect(
+      await runCli(['--url', url, '--json', 'game-mode', 'on', '--disable-win', 'on'], io),
+    ).toBe(0);
+    expect(await runCli(['--url', url, '--json', 'flash', 'save'], io)).toBe(0);
+    expect(await runCli(['--url', url, '--json', 'flash', 'reset'], io)).toBe(0);
+    expect(await runCli(['--url', url, '--json', 'dial', 'clock-format', '24', 'analog'], io)).toBe(
+      0,
+    );
+    expect(await runCli(['--url', url, '--json', 'dial', 'mode', 'cpu-bad', 'on'], io)).toBe(1);
+    expect(await runCli(['--help'], io)).toBe(0);
   });
 });

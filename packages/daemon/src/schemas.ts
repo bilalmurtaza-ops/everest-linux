@@ -203,6 +203,7 @@ export const DisplayDialSchema = z.object({
 export const DisplayKeyIconSchema = z.object({
   dataUrl: z.string().max(512_000).nullable(),
   label: z.string().max(32),
+  rgb565Base64: z.string().max(32_768).optional(),
 });
 
 export const AppSettingsPatchSchema = z.object({

@@ -107,6 +107,18 @@ export class LinuxTelemetryReader {
     }
   }
 
+  public readDiskPercent(): number {
+    if (process.platform !== 'linux') return 0;
+    try {
+      const st = fs.statfsSync('/');
+      if (st.blocks <= 0) return 0;
+      const used = st.blocks - st.bavail;
+      return Math.max(0, Math.min(100, Math.round((used / st.blocks) * 100)));
+    } catch {
+      return 0;
+    }
+  }
+
   public async readMasterVolume(): Promise<{ percent: number; muted: boolean }> {
     if (process.platform !== 'linux') {
       return { percent: 50, muted: false };
@@ -122,6 +134,20 @@ export class LinuxTelemetryReader {
         muted: stdout.includes('[MUTED]'),
       };
     } catch {
+      // Fallback to PulseAudio pactl when PipeWire wpctl is unavailable
+    }
+    try {
+      const [volRes, muteRes] = await Promise.all([
+        execFileAsync('pactl', ['get-sink-volume', '@DEFAULT_SINK@'], { timeout: 1500 }),
+        execFileAsync('pactl', ['get-sink-mute', '@DEFAULT_SINK@'], { timeout: 1500 }),
+      ]);
+      const match = /(\d+)%/.exec(volRes.stdout);
+      const pct = match?.[1] ? Number.parseInt(match[1], 10) : 50;
+      return {
+        percent: Math.max(0, Math.min(100, pct)),
+        muted: /yes/i.test(muteRes.stdout),
+      };
+    } catch {
       return { percent: 50, muted: false };
     }
   }
@@ -131,7 +157,7 @@ export class LinuxTelemetryReader {
       cpuPercent: this.readCpuPercent(),
       gpuPercent: this.readGpuPercent(),
       ramPercent: this.readRamPercent(),
-      diskPercent: 0,
+      diskPercent: this.readDiskPercent(),
       netKbps: this.readNetworkKbps(),
     };
   }

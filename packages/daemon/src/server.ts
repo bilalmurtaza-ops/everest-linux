@@ -72,6 +72,16 @@ function sendJson(res: ServerResponse, status: number, body: unknown): void {
   res.end(payload);
 }
 
+class HttpError extends Error {
+  public readonly status: number;
+
+  public constructor(status: number, message: string) {
+    super(message);
+    this.name = 'HttpError';
+    this.status = status;
+  }
+}
+
 async function readJsonBody(req: IncomingMessage, maxBytes = 1_048_576): Promise<unknown> {
   const chunks: Buffer[] = [];
   let total = 0;
@@ -79,19 +89,41 @@ async function readJsonBody(req: IncomingMessage, maxBytes = 1_048_576): Promise
     const buf = chunk as Buffer;
     total += buf.length;
     if (total > maxBytes) {
-      throw new Error('Request body exceeds 1 MiB limit');
+      throw new HttpError(413, 'Request body exceeds 1 MiB limit');
     }
     chunks.push(buf);
   }
   const text = Buffer.concat(chunks).toString('utf8').trim();
   if (text === '') return {};
-  return JSON.parse(text) as unknown;
+  try {
+    return JSON.parse(text) as unknown;
+  } catch {
+    throw new HttpError(400, 'Malformed JSON request body');
+  }
 }
 
-function isAllowedOrigin(origin: string | undefined): boolean {
-  if (origin === undefined || origin === '' || origin === 'null') return true;
+const STATE_CHANGING_METHODS = new Set(['POST', 'PUT', 'PATCH', 'DELETE']);
+
+function isAllowedOrigin(origin: string | undefined, method: string, allowNull = false): boolean {
+  if (origin === undefined || origin === '') return true;
+  if (origin === 'null') {
+    return allowNull && !STATE_CHANGING_METHODS.has(method.toUpperCase());
+  }
   try {
     const u = new URL(origin);
+    return (
+      (u.protocol === 'http:' || u.protocol === 'https:') &&
+      (u.hostname === '127.0.0.1' || u.hostname === 'localhost')
+    );
+  } catch {
+    return false;
+  }
+}
+
+function isAllowedHost(host: string | undefined): boolean {
+  if (host === undefined || host === '') return false;
+  try {
+    const u = new URL(`http://${host}`);
     return u.hostname === '127.0.0.1' || u.hostname === 'localhost';
   } catch {
     return false;
@@ -166,9 +198,10 @@ export class EverestDaemonServer {
     this.powerMonitor.start();
     const handler = (req: IncomingMessage, res: ServerResponse): void => {
       void this.handleRequest(req, res).catch((err: unknown) => {
+        const status = err instanceof HttpError ? err.status : 500;
         const message = err instanceof Error ? err.message : 'Internal server error';
         if (!res.headersSent) {
-          sendJson(res, 500, { error: message });
+          sendJson(res, status, { error: message });
         }
       });
     };
@@ -176,7 +209,17 @@ export class EverestDaemonServer {
     if (this.tcpPort !== undefined) {
       const server = http.createServer(handler);
       this.httpServer = server;
-      this.wss = new WebSocketServer({ server, path: '/api/v1/ws' });
+      this.wss = new WebSocketServer({
+        server,
+        path: '/api/v1/ws',
+        verifyClient: ({ req, origin }, cb) => {
+          if (!isAllowedHost(req.headers.host) || !isAllowedOrigin(origin, 'GET', false)) {
+            cb(false, 403, 'Forbidden WebSocket origin or host');
+            return;
+          }
+          cb(true);
+        },
+      });
       this.attachWs(this.wss);
       await new Promise<void>((resolve, reject) => {
         server.once('error', reject);
@@ -399,15 +442,20 @@ export class EverestDaemonServer {
   }
 
   private async handleRequest(req: IncomingMessage, res: ServerResponse): Promise<void> {
+    const method = req.method ?? 'GET';
+    const isTcpRequest = req.socket.remoteAddress !== undefined;
+    if (isTcpRequest && !isAllowedHost(req.headers.host)) {
+      sendJson(res, 403, { error: 'Forbidden host header' });
+      return;
+    }
     const origin = req.headers.origin;
-    if (!isAllowedOrigin(origin)) {
+    if (!isAllowedOrigin(origin, method, true)) {
       sendJson(res, 403, { error: 'Forbidden origin' });
       return;
     }
 
     const url = new URL(req.url ?? '/', 'http://127.0.0.1');
     const pathname = url.pathname;
-    const method = req.method ?? 'GET';
 
     // ------------------------------------------------------------------
     // API v1 Routes
@@ -501,8 +549,13 @@ export class EverestDaemonServer {
         sendJson(res, 400, { error: 'Invalid import payload', issues: parsed.error.issues });
         return;
       }
-      const summary = importWindowsBaseCampDb(this.db, parsed.data.sourcePath);
-      sendJson(res, 200, summary);
+      try {
+        const summary = importWindowsBaseCampDb(this.db, parsed.data.sourcePath);
+        sendJson(res, 200, summary);
+      } catch (err: unknown) {
+        const msg = err instanceof Error ? err.message : 'Windows DB import failed';
+        throw new HttpError(400, msg);
+      }
       return;
     }
 
@@ -706,6 +759,26 @@ export class EverestDaemonServer {
           parsed.data.action.hidCode,
           parsed.data.action.modifierMask,
         );
+      } else if (parsed.data.action.type === 'macro') {
+        const macroAction = parsed.data.action;
+        const macro = this.db.listMacros().find((m) => m.id === macroAction.macroId);
+        if (macro !== undefined) {
+          const repeatType =
+            macro.playbackMode === 'once'
+              ? 0
+              : macro.playbackMode === 'while-held'
+                ? 1
+                : macro.playbackMode === 'toggle'
+                  ? 2
+                  : 3;
+          await driver.uploadMacro(
+            parsed.data.layer,
+            parsed.data.dllKeyId,
+            repeatType,
+            macro.repeatCount,
+            macro.events,
+          );
+        }
       }
       sendJson(res, 200, { ok: true });
       return;
@@ -716,7 +789,11 @@ export class EverestDaemonServer {
       const layer = Number.parseInt(kbDelMatch[1], 10) === 3 ? 3 : 1;
       const keyId = Number.parseInt(kbDelMatch[2], 10);
       const prof = this.db.getActiveProfile(model);
+      const existing = this.db.getKeyBindings(prof.id, layer).find((b) => b.keyId === keyId);
       const ok = this.db.deleteKeyBinding(prof.id, layer, keyId);
+      if (ok && existing !== undefined) {
+        await driver.remapKey(layer, existing.dllKeyId, existing.dllKeyId);
+      }
       sendJson(res, ok ? 200 : 404, { ok });
       return;
     }
@@ -755,7 +832,11 @@ export class EverestDaemonServer {
       if (parsed.data.dataUrl === null) {
         await driver.resetDisplayKeyImage(slot);
       } else {
-        await driver.uploadDisplayKeyImage(slot, new Uint8Array(72 * 72 * 2));
+        const rgb565 =
+          parsed.data.rgb565Base64 !== undefined && parsed.data.rgb565Base64 !== ''
+            ? new Uint8Array(Buffer.from(parsed.data.rgb565Base64, 'base64'))
+            : new Uint8Array(72 * 72 * 2);
+        await driver.uploadDisplayKeyImage(slot, rgb565);
       }
       sendJson(res, 200, { ok: true, slot });
       return;
@@ -810,7 +891,7 @@ export class EverestDaemonServer {
     const root = path.resolve(this.uiDistPath);
     const rel = pathname === '/' ? 'index.html' : pathname.replace(/^\/+/, '');
     const candidate = path.resolve(root, rel);
-    if (!candidate.startsWith(root)) {
+    if (candidate !== root && !candidate.startsWith(root + path.sep)) {
       sendJson(res, 403, { error: 'Path traversal blocked' });
       return;
     }

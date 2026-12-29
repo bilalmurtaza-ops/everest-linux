@@ -1,6 +1,12 @@
 import type React from 'react';
 import { Clock, Disc3, Image as ImageIcon, Trash2 } from 'lucide-react';
-import { formatHexColor, parseHexColor, type DisplayDialConfig } from '@everest-linux/protocol';
+import {
+  encodeRgbaToRgb565,
+  EV_MAX_DISPLAY_KEY_SIZE,
+  formatHexColor,
+  parseHexColor,
+  type DisplayDialConfig,
+} from '@everest-linux/protocol';
 import { useEverestStore } from '../stores/useEverestStore';
 
 export const DisplayDialView: React.FC = () => {
@@ -24,9 +30,37 @@ export const DisplayDialView: React.FC = () => {
     if (file === undefined) return;
     const reader = new FileReader();
     reader.onload = () => {
-      if (typeof reader.result === 'string') {
-        void updateDisplayKey(slot, reader.result, file.name.slice(0, 16));
-      }
+      if (typeof reader.result !== 'string') return;
+      const dataUrl = reader.result;
+      const label = file.name.slice(0, 16);
+      const img = new Image();
+      img.onload = () => {
+        const size = EV_MAX_DISPLAY_KEY_SIZE;
+        const canvas = document.createElement('canvas');
+        canvas.width = size;
+        canvas.height = size;
+        const ctx = canvas.getContext('2d');
+        if (ctx === null) {
+          void updateDisplayKey(slot, dataUrl, label);
+          return;
+        }
+        ctx.drawImage(img, 0, 0, size, size);
+        const rgba = ctx.getImageData(0, 0, size, size).data;
+        const rgb565 = encodeRgbaToRgb565(
+          new Uint8Array(rgba.buffer, rgba.byteOffset, rgba.byteLength),
+          size,
+          size,
+        );
+        let binary = '';
+        for (const byte of rgb565) {
+          binary += String.fromCharCode(byte);
+        }
+        void updateDisplayKey(slot, dataUrl, label, btoa(binary));
+      };
+      img.onerror = () => {
+        void updateDisplayKey(slot, dataUrl, label);
+      };
+      img.src = dataUrl;
     };
     reader.readAsDataURL(file);
   };

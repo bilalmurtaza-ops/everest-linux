@@ -175,6 +175,92 @@ describe('@everest-linux/daemon — REST API, Security, WebSocket & Windows DB I
       headers: { Origin: 'https://evil.example.com' },
     });
     expect(badOriginRes.status).toBe(403);
+
+    // Regression: reject Origin: null on state-changing HTTP requests
+    const nullOriginMutRes = await fetch(`${baseUrl}/api/v1/settings`, {
+      method: 'PATCH',
+      headers: { Origin: 'null', 'Content-Type': 'application/json' },
+      body: JSON.stringify({ yetiModeActive: true }),
+    });
+    expect(nullOriginMutRes.status).toBe(403);
+
+    // Regression: malformed JSON returns 400 (not 500)
+    const badJsonRes = await fetch(`${baseUrl}/api/v1/settings`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: '{not-json',
+    });
+    expect(badJsonRes.status).toBe(400);
+
+    // Regression: missing Windows DB returns 400 (not 500)
+    const missingDbRes = await fetch(`${baseUrl}/api/v1/import/windows-db`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ sourcePath: '/nonexistent/path/BaseCamp.db' }),
+    });
+    expect(missingDbRes.status).toBe(400);
+
+    // Regression: reject WebSocket CSWSH with untrusted Origin
+    await new Promise<void>((resolve) => {
+      const evilWs = new WebSocket(`ws://127.0.0.1:${server.port}/api/v1/ws`, {
+        origin: 'https://evil.example.com',
+      });
+      evilWs.once('unexpected-response', (_req, res) => {
+        expect(res.statusCode).toBe(403);
+        resolve();
+      });
+      evilWs.once('error', () => resolve());
+    });
+  });
+
+  it('replaces existing profile slots cleanly and resets deleted keybindings on hardware', async () => {
+    // Creating same slot twice updates instead of crashing with UNIQUE constraint
+    const p1 = await fetch(`${baseUrl}/api/v1/devices/${ev60Id}/profiles`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ slotIndex: 2, name: 'Work', makeActive: false }),
+    });
+    expect(p1.status).toBe(201);
+    const p2 = await fetch(`${baseUrl}/api/v1/devices/${ev60Id}/profiles`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ slotIndex: 2, name: 'Work v2', makeActive: false }),
+    });
+    expect(p2.status).toBe(201);
+    const p2Body = (await p2.json()) as { name: string };
+    expect(p2Body.name).toBe('Work v2');
+
+    // Bind & delete a keybinding cleanly
+    const bindRes = await fetch(`${baseUrl}/api/v1/devices/${ev60Id}/keybindings`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        layer: 1,
+        keyId: 65,
+        dllKeyId: 31,
+        matrixIndex: 29,
+        keyName: 'A',
+        action: { type: 'disable' },
+      }),
+    });
+    expect(bindRes.status).toBe(200);
+    const delRes = await fetch(`${baseUrl}/api/v1/devices/${ev60Id}/keybindings/1/65`, {
+      method: 'DELETE',
+    });
+    expect(delRes.status).toBe(200);
+
+    // Upload real rgb565Base64 payload for Display Key
+    const b64 = Buffer.alloc(120, 0xaa).toString('base64');
+    const dkRes = await fetch(`${baseUrl}/api/v1/devices/${evMaxId}/display-keys/0`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        dataUrl: 'data:image/png;base64,AA==',
+        label: 'Icon',
+        rgb565Base64: b64,
+      }),
+    });
+    expect(dkRes.status).toBe(200);
   });
 
   it('streams live WebSocket LED frames when subscribed', async () => {

@@ -18,13 +18,22 @@ export const AppSettingsView: React.FC = () => {
     try {
       const summary = await api.importWindowsDb(dbPath.trim());
       setImportStatus(
-        `Imported ${summary.profilesImported} profile(s), ${summary.lightingRowsImported} lighting rows, ${summary.keyBindingsImported} key bindings, ${summary.macrosImported} macro(s).`,
+        `Imported ${summary.profilesImported} profile(s), ${summary.lightingEffectsImported} lighting effect(s), ${summary.customLedsImported} custom LED(s), ${summary.keyBindingsImported} key binding(s), ${summary.macrosImported} macro(s).`,
       );
       notify('Windows BaseCamp.db import completed');
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : 'Import failed';
       setImportStatus(`Error: ${msg}`);
       notify(msg, 'error');
+    }
+  };
+
+  const handleBrowse = async (): Promise<void> => {
+    const picked = await window.everestDesktop?.openFileDialog([
+      { name: 'SQLite Database', extensions: ['db', 'sqlite'] },
+    ]);
+    if (typeof picked === 'string' && picked !== '') {
+      setDbPath(picked);
     }
   };
 
@@ -105,6 +114,11 @@ export const AppSettingsView: React.FC = () => {
               onChange={(e) => setDbPath(e.target.value)}
               placeholder="/path/to/BaseCamp.db"
             />
+            {window.everestDesktop !== undefined && (
+              <button type="button" className="btn" onClick={() => void handleBrowse()}>
+                Browse
+              </button>
+            )}
             <button type="button" className="btn btn-primary" onClick={() => void handleImport()}>
               Import
             </button>

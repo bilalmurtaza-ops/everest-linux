@@ -59,6 +59,30 @@ function checkDaemonHealth(): Promise<boolean> {
   });
 }
 
+function checkDaemonServesUi(): Promise<boolean> {
+  return new Promise((resolve) => {
+    const req = http.get(`${DAEMON_URL}/`, { timeout: 1000 }, (res) => {
+      const ct = res.headers['content-type'] ?? '';
+      res.resume();
+      resolve(res.statusCode === 200 && ct.includes('text/html'));
+    });
+    req.on('error', () => resolve(false));
+    req.on('timeout', () => {
+      req.destroy();
+      resolve(false);
+    });
+  });
+}
+
+function findLocalUiIndex(): string | null {
+  const candidates = [
+    path.resolve(process.resourcesPath, 'ui/dist/index.html'),
+    path.resolve(__dirname, '../../ui/dist/index.html'),
+    path.resolve(__dirname, '../ui/dist/index.html'),
+  ];
+  return candidates.find((p) => fs.existsSync(p)) ?? null;
+}
+
 async function ensureDaemonRunning(): Promise<void> {
   if (await checkDaemonHealth()) {
     return;
@@ -188,7 +212,7 @@ function isTrustedNavigationUrl(rawUrl: string): boolean {
   }
 }
 
-function createMainWindow(): void {
+async function createMainWindow(): Promise<void> {
   const icon = nativeImage.createFromDataURL(
     `data:image/svg+xml;charset=utf-8,${encodeURIComponent(SVG_ICON)}`,
   );
@@ -236,7 +260,16 @@ function createMainWindow(): void {
     }
   });
 
-  void mainWindow.loadURL(DAEMON_URL);
+  if (await checkDaemonServesUi()) {
+    void mainWindow.loadURL(DAEMON_URL);
+  } else {
+    const localIndex = findLocalUiIndex();
+    if (localIndex !== null) {
+      void mainWindow.loadFile(localIndex);
+    } else {
+      void mainWindow.loadURL(DAEMON_URL);
+    }
+  }
 }
 
 function registerIpcHandlers(): void {
@@ -310,7 +343,7 @@ if (!gotLock) {
       if (!START_MINIMIZED) createSplash();
       await ensureDaemonRunning();
       createTray();
-      createMainWindow();
+      await createMainWindow();
     })
     .catch(() => {
       app.quit();

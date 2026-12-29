@@ -5,7 +5,7 @@ After=graphical-session.target
 
 [Service]
 Type=simple
-ExecStart=/usr/bin/node /opt/Everest\x20Linux/resources/daemon/dist/everestd.bundle.mjs --socket %t/everest-linux/everestd.sock --tcp 127.0.0.1:13488
+ExecStart=/usr/bin/node /opt/Everest\x20Linux/resources/daemon/dist/everestd.bundle.mjs --socket %t/everest-linux/everestd.sock --tcp 127.0.0.1:13488 --serve-ui
 Restart=on-failure
 RestartSec=3
 RuntimeDirectory=everest-linux
@@ -14,7 +14,7 @@ NoNewPrivileges=true
 PrivateTmp=true
 ProtectSystem=strict
 ProtectHome=read-only
-ReadWritePaths=%h/.local/share/everest-linux %t/everest-linux
+ReadWritePaths=%h/.local/share %t/everest-linux
 
 [Install]
 WantedBy=default.target

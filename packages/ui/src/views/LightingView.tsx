@@ -6,6 +6,7 @@ import {
   EFFECT_NAMES,
   EffectIndex,
   formatHexColor,
+  parseCssColor,
   parseHexColor,
   type EdgeBarConfig,
   type RgbColor,
@@ -59,7 +60,7 @@ export const LightingView: React.FC = () => {
   const handleFillAll = (): void => {
     const count = device?.capabilities.ledCount ?? 192;
     const indices = Array.from({ length: count }, (_, i) => i);
-    void paintCustomLeds(indices, parseHexColor(brushHex));
+    void paintCustomLeds(indices, parseCssColor(brushHex, { r: 0, g: 148, b: 242 }));
   };
 
   const handleClearAll = (): void => {
@@ -105,7 +106,9 @@ export const LightingView: React.FC = () => {
             isMax={device.capabilities.hasDisplayDial}
             lassoEnabled={isCustom}
             edgeBarColor={edgeBar.mode === 'static' ? (edgeBar.colors[0] ?? null) : null}
-            onLassoSelect={(indices) => void paintCustomLeds(indices, parseHexColor(brushHex))}
+            onLassoSelect={(indices) =>
+              void paintCustomLeds(indices, parseCssColor(brushHex, { r: 0, g: 148, b: 242 }))
+            }
           />
         ) : (
           <Everest60Svg
@@ -114,7 +117,9 @@ export const LightingView: React.FC = () => {
             liveLedFrame={liveLedFrame}
             layout={device?.activeProfile.layout ?? 'US'}
             lassoEnabled={isCustom}
-            onLassoSelect={(indices) => void paintCustomLeds(indices, parseHexColor(brushHex))}
+            onLassoSelect={(indices) =>
+              void paintCustomLeds(indices, parseCssColor(brushHex, { r: 0, g: 148, b: 242 }))
+            }
           />
         )}
       </div>

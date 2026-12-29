@@ -36,6 +36,8 @@ export class MockEverestMaxTransport implements HidTransport {
   public lastEqBands: number[] = [];
   public lastClockHour = 0;
   public displayKeyUploads = 0;
+  public displayKeyPackets = 0;
+  public lastDirectRgb: Uint8Array | null = null;
   public edgeBarUpdates = 0;
   public flashSaveCount = 0;
   public pluggedIn = true;
@@ -142,7 +144,10 @@ export class MockEverestMaxTransport implements HidTransport {
     } else if (cmd === EverestMaxCommand.Flash && sub === EverestMaxCommand.FlashSave) {
       this.flashSaveCount += 1;
     } else if (cmd === EverestMaxCommand.DisplayKeyPic) {
-      this.displayKeyUploads += 1;
+      this.displayKeyPackets += 1;
+      if (sub === 0x02) {
+        this.displayKeyUploads += 1;
+      }
     }
 
     this.lastResponse = rx;
@@ -160,10 +165,11 @@ export class MockEverestMaxTransport implements HidTransport {
     return Promise.resolve(this.lastResponse.slice());
   }
 
-  public writeOutputReport(handle: HidHandle, _report: Uint8Array): Promise<void> {
+  public writeOutputReport(handle: HidHandle, report: Uint8Array): Promise<void> {
     if (!this.pluggedIn || (handle as MockHandle).closed) {
       return Promise.reject(new HidTransportError('Device disconnected', { disconnected: true }));
     }
+    this.lastDirectRgb = report.slice();
     return Promise.resolve();
   }
 }

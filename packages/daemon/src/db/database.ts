@@ -492,17 +492,34 @@ export class EverestDatabase {
       if (makeActive) {
         this.db.prepare('UPDATE profiles SET is_active = 0 WHERE device_model = ?').run(model);
       }
-      const res = this.db
-        .prepare(
-          `INSERT INTO profiles (device_model, slot_index, name, is_active, launch_app, layout, game_mode_json, numpad_side, updated_at)
-           VALUES (?, ?, ?, ?, NULL, 'US', ?, 'right', ?)`,
-        )
-        .run(model, slotIndex, name, makeActive ? 1 : 0, JSON.stringify(DEFAULT_GAME_MODE), now);
-      const profileId = Number(res.lastInsertRowid);
-      this.seedLightingForProfile(profileId);
+      const existing = this.db
+        .prepare('SELECT id FROM profiles WHERE device_model = ? AND slot_index = ?')
+        .get(model, slotIndex) as { id: number } | undefined;
+
+      let profileId: number;
+      if (existing !== undefined) {
+        profileId = existing.id;
+        this.db
+          .prepare(
+            `UPDATE profiles
+             SET name = ?, is_active = CASE WHEN ? = 1 THEN 1 ELSE is_active END, updated_at = ?
+             WHERE id = ?`,
+          )
+          .run(name, makeActive ? 1 : 0, now, profileId);
+      } else {
+        const res = this.db
+          .prepare(
+            `INSERT INTO profiles (device_model, slot_index, name, is_active, launch_app, layout, game_mode_json, numpad_side, updated_at)
+             VALUES (?, ?, ?, ?, NULL, 'US', ?, 'right', ?)`,
+          )
+          .run(model, slotIndex, name, makeActive ? 1 : 0, JSON.stringify(DEFAULT_GAME_MODE), now);
+        profileId = Number(res.lastInsertRowid);
+        this.seedLightingForProfile(profileId);
+      }
+
       const created = this.getProfile(profileId);
       if (created === null) {
-        throw new Error(`Failed to load newly created profile ${profileId}`);
+        throw new Error(`Failed to load profile ${profileId}`);
       }
       return created;
     });

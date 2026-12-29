@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   buildMaxReport,
   buildSonixReport,
+  decodeDeviceInfo,
   decodeFwInfo,
   decodeGameModeMask,
   decodeGetColorData2Chunk,
@@ -18,17 +19,29 @@ import {
   encodeGetColorData2Packets,
   encodeLaunchContentPackets,
   encodeMaxApEnable,
+  encodeMaxBarCustomizePackets,
   encodeMaxChangeBarEffect,
   encodeMaxChangeEffect,
   encodeMaxChangeKey,
   encodeMaxChangeShortcutKey,
   encodeMaxDirectRgbPackets,
+  encodeMaxDisplayKeyPicPackets,
+  encodeMaxLaunchContentPackets,
+  encodeMaxResetEffects,
+  encodeMaxResetFlash,
+  encodeMaxResetKeys,
+  encodeMaxResetNumpadPic,
   encodeMaxSaveFlash,
   encodeMaxSetClockInfo,
   encodeMaxSetDisplayKeyPicHeader,
   encodeMaxSetEqInfo,
+  encodeMaxSetGameMode,
+  encodeMaxSetGameModeStatus,
+  encodeMaxSetIndicatorLed,
   encodeMaxSetPcInfo,
+  encodeMaxSetSyncAcrossProfiles,
   encodeMaxSetVolumeInfo,
+  encodeMaxSetYetiModeStatus,
   encodeMaxSwitchProfile,
   encodeRgbaToRgb565,
   encodeSaveFlash,
@@ -352,6 +365,54 @@ describe('@everest-linux/protocol — Everest Core / Max (GSPY MCU) codec', () =
     expect(direct[0]!.length).toBe(64);
     expect(direct[0]![0]).toBe(0x16);
     expect(direct[0]![1]).toBe(0x81);
+  });
+
+  it('encodes multi-packet OLED Display Key transfers, launch payloads, bar customize, and resets', () => {
+    const devRx = makeSonixRx(
+      Everest60Opcode.GetDeviceInfo,
+      1,
+      [0x82, 0x32, 0x05, 0x00, 0x21, 0x01, 0x01, 0x00],
+    );
+    expect(decodeDeviceInfo(devRx)).toMatchObject({ vid: 0x3282, pid: 0x0005 });
+
+    const rgb565 = new Uint8Array(120).fill(0xab);
+    const oledPkts = encodeMaxDisplayKeyPicPackets(2, rgb565);
+    // 1 header + 3 chunks (56 + 56 + 8) + 1 commit
+    expect(oledPkts).toHaveLength(5);
+    expect(oledPkts[0]![1]).toBe(EverestMaxCommand.DisplayKeyPic);
+    expect(oledPkts[0]![2]).toBe(0x00);
+    expect(oledPkts[1]![2]).toBe(0x01);
+    expect(oledPkts[1]![6]).toBe(56);
+    expect(oledPkts[3]![6]).toBe(8);
+    expect(oledPkts[4]![2]).toBe(0x02);
+
+    const launchPkts = encodeMaxLaunchContentPackets(7, new Uint8Array(60).fill(0x42));
+    expect(launchPkts).toHaveLength(4); // 1 header + 2 chunks + 1 commit
+    expect(launchPkts[0]![1]).toBe(EverestMaxCommand.LaunchContent);
+    expect(launchPkts[3]![2]).toBe(0x02);
+
+    const barPkts = encodeMaxBarCustomizePackets(
+      Array.from({ length: 44 }, () => ({ r: 1, g: 2, b: 3 })),
+    );
+    expect(barPkts).toHaveLength(3); // 18 + 18 + 8
+
+    expect(
+      encodeMaxSetGameMode({
+        enabled: true,
+        disableWin: true,
+        disableAltTab: false,
+        disableAltF4: false,
+        disableShiftTab: false,
+      })[5],
+    ).toBe(1);
+    expect(encodeMaxSetGameModeStatus(true)[5]).toBe(1);
+    expect(encodeMaxSetYetiModeStatus(true)[5]).toBe(1);
+    expect(encodeMaxSetIndicatorLed(3)[5]).toBe(3);
+    expect(encodeMaxSetSyncAcrossProfiles(true)[5]).toBe(1);
+    expect(encodeMaxResetFlash(1)[2]).toBe(EverestMaxCommand.FlashReset);
+    expect(encodeMaxResetKeys(1)[2]).toBe(EverestMaxCommand.FlashResetKeys);
+    expect(encodeMaxResetEffects(1)[2]).toBe(EverestMaxCommand.FlashResetEffects);
+    expect(encodeMaxResetNumpadPic(2)[3]).toBe(2);
   });
 
   it('provides complete ANSI/ISO geometries for Everest 60 and Everest Max', () => {

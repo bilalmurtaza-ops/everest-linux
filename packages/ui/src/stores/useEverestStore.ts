@@ -87,6 +87,8 @@ const DEFAULT_EDGE_BAR: EdgeBarConfig = {
 };
 
 let wsHandle: WebSocket | null = null;
+let wsReconnectTimer: ReturnType<typeof setTimeout> | null = null;
+let wsReconnectDelayMs = 2000;
 let toastSeq = 1;
 
 export interface EverestState {
@@ -125,7 +127,12 @@ export interface EverestState {
   paintCustomLeds: (matrixIndices: readonly number[], color: RgbColor) => Promise<void>;
   updateEdgeBar: (config: EdgeBarConfig) => Promise<void>;
   updateDial: (config: DisplayDialConfig) => Promise<void>;
-  updateDisplayKey: (slot: number, dataUrl: string | null, label: string) => Promise<void>;
+  updateDisplayKey: (
+    slot: number,
+    dataUrl: string | null,
+    label: string,
+    rgb565Base64?: string,
+  ) => Promise<void>;
   saveMacro: (macro: MacroSequence) => Promise<void>;
   removeMacro: (id: number) => Promise<void>;
   updateSettings: (patch: Partial<AppSettingsRecord>) => Promise<void>;
@@ -198,7 +205,10 @@ export const useEverestStore = create<EverestState>((set, get) => ({
       }
       void get().refreshTelemetry();
 
-      if (wsHandle === null || wsHandle.readyState > WebSocket.OPEN) {
+      const connectWs = (): void => {
+        if (wsHandle !== null && wsHandle.readyState <= WebSocket.OPEN) {
+          return;
+        }
         wsHandle = createDaemonWebSocket(
           (msg) => {
             if (msg.type === 'device:ledFrame' && Array.isArray(msg['colors'])) {
@@ -222,18 +232,30 @@ export const useEverestStore = create<EverestState>((set, get) => ({
           },
           (online) => {
             set({ daemonOnline: online });
-            if (
-              online &&
-              get().selectedDeviceId !== null &&
-              wsHandle?.readyState === WebSocket.OPEN
-            ) {
-              wsHandle.send(
-                JSON.stringify({ type: 'subscribe:leds', deviceId: get().selectedDeviceId }),
-              );
+            if (online) {
+              wsReconnectDelayMs = 2000;
+              if (wsReconnectTimer !== null) {
+                clearTimeout(wsReconnectTimer);
+                wsReconnectTimer = null;
+              }
+              if (get().selectedDeviceId !== null && wsHandle?.readyState === WebSocket.OPEN) {
+                wsHandle.send(
+                  JSON.stringify({ type: 'subscribe:leds', deviceId: get().selectedDeviceId }),
+                );
+              }
+            } else if (wsReconnectTimer === null) {
+              const delay = wsReconnectDelayMs;
+              wsReconnectDelayMs = Math.min(10_000, wsReconnectDelayMs * 1.5);
+              wsReconnectTimer = setTimeout(() => {
+                wsReconnectTimer = null;
+                connectWs();
+              }, delay);
             }
           },
         );
-      }
+      };
+
+      connectWs();
     } catch (err: unknown) {
       set({
         daemonOnline: false,
@@ -380,11 +402,11 @@ export const useEverestStore = create<EverestState>((set, get) => ({
     }
   },
 
-  updateDisplayKey: async (slot, dataUrl, label) => {
+  updateDisplayKey: async (slot, dataUrl, label, rgb565Base64) => {
     const deviceId = get().selectedDeviceId;
     if (deviceId === null) return;
     try {
-      await api.saveDisplayKey(deviceId, slot, dataUrl, label);
+      await api.saveDisplayKey(deviceId, slot, dataUrl, label, rgb565Base64);
       const { icons } = await api.getDisplayKeys(deviceId);
       set({ displayKeys: icons });
       get().notify(`Updated OLED Display Key D${slot + 1}`);
