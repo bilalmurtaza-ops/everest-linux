@@ -3,7 +3,9 @@
 [![CI](https://github.com/bilalmurtaza-ops/everest-linux/actions/workflows/ci.yml/badge.svg)](https://github.com/bilalmurtaza-ops/everest-linux/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-0094f2.svg)](LICENSE)
 
-Open-source, clean-room Linux control center, hardware daemon (`everestd`), and CLI (`everest-ctl`) for the **Mountain Everest** keyboard family — **Everest 60 (ANSI & ISO)**, **Everest Core**, and **Everest Max** (including detachable Numpad, 4× OLED Display Keys, Media Dock Display Dial, and 360° RGB Edge Bar).
+> **Unofficial Open-Source Project:** This software is an independent, community-developed interoperability tool for Linux and is **not** affiliated with, endorsed by, sponsored by, or supported by **Mountain**, **360 Service Agency GmbH**, or **Listan GmbH**. It contains **no** proprietary source code, binaries, firmware, icons, or assets from Mountain Base Camp. _Mountain_, _Everest 60_, _Everest Core_, _Everest Max_, and _Base Camp_ are trademarks of their respective owners and are used strictly to identify compatible hardware. Provided **AS IS** with no warranty — use with your hardware at your own risk.
+
+Independent, open-source Linux control center, hardware daemon (`everestd`), and CLI (`everest-ctl`) for the **Mountain Everest** keyboard family — **Everest 60 (ANSI & ISO)**, **Everest Core**, and **Everest Max** (including detachable Numpad, 4× OLED Display Keys, Media Dock Display Dial, and 360° RGB Edge Bar).
 
 Built from the ground up for **Ubuntu** with zero bloat: no telemetry, no Razer Chroma sync, no update nags, no cloud accounts, and no raw bootloader firmware flashing opcodes.
 
@@ -18,7 +20,7 @@ Built from the ground up for **Ubuntu** with zero bloat: no telemetry, no Razer 
 | Mountain Everest Core      | `3282:0001` | GSPY (`everest-max-gspy`) | HID UsagePage `0xFF00`, Usage `0x0001` |
 | Mountain Everest Max       | `3282:0001` | GSPY (`everest-max-gspy`) | HID UsagePage `0xFF00`, Usage `0x0001` |
 
-> **Safety Note:** Raw MCU bootloader erase/write commands (`StartFWUpdate`, `EraseSectorMem`, `WriteSectorMem`, `OpenIAP_USBDriver`) are **intentionally excluded** to eliminate any risk of bricking your keyboard.
+> **Safety Note:** All firmware-flashing / bootloader erase and write commands are **intentionally excluded** to eliminate any risk of bricking your keyboard.
 
 ---
 
@@ -31,7 +33,7 @@ everest-linux/
 │   ├── hid/        # C99 Linux hidraw N-API addon + descriptor parser + command queue + mocks
 │   ├── daemon/     # everestd IPC server (Unix 0600 socket / loopback HTTP + WS), node:sqlite DB
 │   ├── cli/        # everest-ctl scriptable CLI (--json, profiles, RGB, dial, doctor, migration)
-│   ├── ui/         # Clean-room React 19 + Vite + Zustand visual control center (1280×720 dark)
+│   ├── ui/         # Original dark-mode React 19 + Vite + Zustand control center (1280×720)
 │   └── desktop/    # Hardened Electron 35 shell (sandbox, CSP, AppIndicator tray, XDG autostart)
 ├── packaging/
 │   └── ubuntu/     # udev rules, systemd --user unit, .desktop, postinst/postrm, install.sh
@@ -71,7 +73,7 @@ node packages/cli/dist/bin.js dial clock-format 24 analog
 
 ### 3. Import Existing Windows Settings (Read-Only)
 
-Migrate your existing Windows `BaseCamp.db` safely without altering the original file:
+Migrate your own local Windows `BaseCamp.db` safely in read-only mode without modifying the original file or redistributing any vendor data:
 
 ```bash
 everest-ctl import-windows-db /path/to/BaseCamp.db
@@ -104,4 +106,16 @@ npm run verify
 
 ## License & Disclaimer
 
-Licensed under the [MIT License](LICENSE). See [NOTICE](NOTICE) for trademark disclaimers. Mountain and Everest are trademarks of their respective owners; this project is an independent, clean-room open-source implementation.
+Licensed under the [MIT License](LICENSE). See [NOTICE](NOTICE) for additional notices.
+
+This project is an independent, open-source interoperability implementation containing zero proprietary code, firmware, binaries, icons, or assets. It is **not** affiliated with, endorsed by, sponsored by, or supported by **Mountain**, **360 Service Agency GmbH**, or **Listan GmbH**. User-initiated `BaseCamp.db` import only reads the user's own local database file in read-only mode and never redistributes vendor data.
+
+All third-party product names, logos, and brands are property of their respective owners and are used strictly for descriptive hardware/software identification:
+
+- _Mountain_, _Everest 60_, _Everest Core_, _Everest Max_, and _Base Camp_ — **360 Service Agency GmbH / Listan GmbH**
+- _Razer_ and _Razer Chroma_ — **Razer Inc.**
+- _Sonix_ — **Sonix Technology Co., Ltd.**
+- _Ubuntu_ — **Canonical Ltd.**
+- _Windows_ — **Microsoft Corporation**
+
+**No Warranty:** This software is provided **"AS IS"**, without warranty of any kind, express or implied. Because it communicates directly with USB HID hardware, you use it at your own risk.
