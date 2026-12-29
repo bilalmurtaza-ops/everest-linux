@@ -39,8 +39,12 @@ export function runDoctorChecks(connectedCount: number, isMockMode: boolean): Do
     checks.push({
       id: 'udev-rule',
       label: 'udev Rules (3282:0001 / 0005 / 0006)',
-      status: hasUdev ? 'ok' : 'error',
-      detail: hasUdev ? `Installed at ${udevPath}` : 'Missing udev rule file',
+      status: hasUdev ? 'ok' : isMockMode ? 'warn' : 'error',
+      detail: hasUdev
+        ? `Installed at ${udevPath}`
+        : isMockMode
+          ? 'Missing udev rule file (optional in mock mode)'
+          : 'Missing udev rule file',
       ...(hasUdev
         ? {}
         : {
